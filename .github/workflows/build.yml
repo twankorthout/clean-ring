@@ -1,5 +1,4 @@
-# Bouwt de wijzerplaat met Garmins compiler, bij elke wijziging op main.
-# Het resultaat staat bij de run onder "Artifacts".
+# Controleert bij elke wijziging op main of de wijzerplaat nog bouwt met Garmins compiler.
 name: Bouw wijzerplaat
 
 on:
@@ -12,7 +11,7 @@ permissions:
 
 env:
   # Niet-officiële Docker-image met Garmins SDK en de gegevens van de horloges
-  TOOLS: ghcr.io/blackshadev/garmin-connectiq-tools:9.3.1
+  TOOLS: ghcr.io/blackshadev/garmin-connectiq-tools:9.3.1@sha256:679a38dde573700c368f634aab0a93a1a843869b19423d17a5418cbcb56ba72a
 
 jobs:
   build:
@@ -24,18 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # De echte sleutel staat bewust niet op GitHub; voor deze controle volstaat een tijdelijke
       - name: Tijdelijke ondertekensleutel maken
         run: openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/developer_key"
 
       - name: Bouwen
         run: |
-          mkdir -p out
-          docker run --rm -v "$PWD:/app" -v "$RUNNER_TEMP/developer_key:/developer_key:ro" -w /app \
+          docker pull -q "$TOOLS"
+          docker run --rm --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/developer_key:/developer_key:ro" -w /app \
             --entrypoint java "$TOOLS" -jar /connectiq/bin/monkeybrains.jar \
-            -e -r -w -f monkey.jungle -y /developer_key -o out/clean-ring.iq 2>&1 | tee out/build.log
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: clean-ring
-          path: out/
+            -e -r -w -f monkey.jungle -y /developer_key -o /tmp/clean-ring.iq
