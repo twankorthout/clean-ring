@@ -1,0 +1,30 @@
+# Tijdelijk: draait de wijzerplaat in Garmins simulator en zet schermafbeeldingen in het log.
+name: Test in simulator
+
+on:
+  push:
+    branches: [test-simulator]
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Simulator
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/app" -w /app -e TZ=Europe/Amsterdam --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest test/sim.sh
+
+      - name: Schermafbeeldingen
+        if: always()
+        run: |
+          for f in out/*.png; do echo "@@BEGIN $(basename "$f")"; base64 -w 4000 "$f"; echo "@@END"; done
