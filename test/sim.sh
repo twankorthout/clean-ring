@@ -18,7 +18,7 @@ nl() { settings; xdotool mousemove 107 933 click 1; sleep 2; field 256 203 52.09
 start() {
   pkill -f monkeydo; pkill -x simulator; sleep 2
   faketime -f "@$1" simulator > /tmp/sim.log 2>&1 &
-  sleep 7; app 13; nl; app 9
+  sleep 7; app 13; nl; app 18
 }
 
 n=1
@@ -30,10 +30,21 @@ for t in '2026-12-26 13:24:00' '2026-12-26 07:12:00' '2026-12-26 22:41:00' '2026
   echo "--- $t"; cat /tmp/app.log
   n=$((n+1))
 done
-xdotool mousemove 20 12 click 1; sleep 1; xdotool mousemove 104 237 click 1; sleep 3; shot 90-heatmap 1280x1024+0+0
-for w in $(xdotool search --onlyvisible --name '' 2>/dev/null); do echo "heatmap: $w $(xdotool getwindowname "$w") $(xdotool getwindowgeometry "$w" | tr '\n' ' ')"; done
-xdotool key Escape; sleep .5; xdotool key alt+F4; sleep 1
+
+# Brede en lege gegevensregel
 mode 959
-xdotool mousemove 150 12 click 1; sleep 1; xdotool mousemove 198 87; sleep 1.2; shot 91-monitoring 1280x1024+0+0
-xdotool key Escape; sleep .3; xdotool key Escape; sleep .3; xdotool key Escape; sleep .5
-settings; xdotool mousemove 126 708 click 1; sleep 2; shot 92-battery 1280x1024+0+0
+variant() {
+  rm -rf /tmp/v; mkdir /tmp/v; cp -r manifest.xml monkey.jungle source resources /tmp/v/
+  sed -i -e "s|ActivityMonitor.getInfo().steps;|$2;|" -e "s|Math.round(System.getSystemStats().battery).toNumber()|$3|" \
+    -e "s|private function heartText() {|private function heartText() { if (_asleep != null) { return $4; }|" /tmp/v/source/CleanRingView.mc
+  monkeyc -f /tmp/v/monkey.jungle -d fr265 -o /tmp/v.prg -y /tmp/key.der | tail -1
+  pkill -f monkeydo; sleep .5; monkeydo /tmp/v.prg fr265 > /tmp/app.log 2>&1 & sleep 22; shot "$1"; cat /tmp/app.log
+}
+variant 05-breed 23456 100 '"188"'
+variant 06-leeg null 7 '"--"'
+
+# Garmins eigen inbrandtest over 24 uur, met de echte wijzerplaat
+app 18; mode 984
+xdotool mousemove 20 12 click 1; sleep 1; xdotool mousemove 104 237 click 1; sleep 3
+xdotool mousemove 452 641 click 1
+for s in 30 60 120 200; do sleep $((s - ${p:-0})); p=$s; shot "90-inbranden-$s"; done
