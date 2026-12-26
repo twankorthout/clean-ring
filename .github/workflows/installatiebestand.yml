@@ -1,0 +1,40 @@
+# Tijdelijk: bouwt het bestand voor Garmins winkel, met een nieuwe ondertekensleutel.
+# De sleutel verlaat deze machine alleen versleuteld (voor de houder van test/ontvang.crt).
+name: Maak installatiebestand
+
+on:
+  push:
+    branches: [maak-installatiebestand]
+
+permissions:
+  contents: read
+
+env:
+  TOOLS: ghcr.io/blackshadev/garmin-connectiq-tools:9.3.1@sha256:679a38dde573700c368f634aab0a93a1a843869b19423d17a5418cbcb56ba72a
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bouwen en ondertekenen
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/developer_key"
+          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$key"
+          docker pull -q "$TOOLS"
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm --network none -v "$PWD:/app:ro" -v "$key:/developer_key:ro" -v "$RUNNER_TEMP/out:/out" -w /app \
+            --entrypoint java "$TOOLS" -jar /connectiq/bin/monkeybrains.jar \
+            -e -r -w -f monkey.jungle -y /developer_key -o /out/clean-ring.iq
+          sudo chown -R "$USER" "$RUNNER_TEMP/out"
+          openssl cms -encrypt -binary -aes-256-cbc -in "$key" -outform DER -out "$RUNNER_TEMP/out/sleutel.cms" test/ontvang.crt
+          rm -f "$key"
+          cd "$RUNNER_TEMP/out"
+          sha256sum clean-ring.iq sleutel.cms
+          for f in clean-ring.iq sleutel.cms; do echo "@@BEGIN $f"; base64 -w 4000 "$f"; echo "@@END"; done
