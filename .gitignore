@@ -1,0 +1,8 @@
+# Bouwresultaten
+/bin/
+/out/
+
+# Ondertekensleutels horen nooit in de repository
+developer_key*
+*.der
+*.pem

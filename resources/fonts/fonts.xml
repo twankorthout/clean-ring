@@ -1,0 +1,6 @@
+<fonts>
+    <font id="TimeFont" filename="time.fnt" antialias="true" />
+    <font id="DateFont" filename="date.fnt" antialias="true" />
+    <font id="SunFont" filename="sun.fnt" antialias="true" />
+    <font id="DataFont" filename="data.fnt" antialias="true" />
+</fonts>
