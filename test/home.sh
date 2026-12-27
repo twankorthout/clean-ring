@@ -18,6 +18,7 @@ sleep 1; echo "controle: $(curl -s -m 5 -o /dev/null -w '%{http_code}' https://h
 
 build() { # naam, adres, token
   rm -rf /tmp/b; cp -r home-app /tmp/b
+  [ "$1" = leeg ] && sed -i 's/9631d303/9631d304/' /tmp/b/manifest.xml  # eigen nummer, anders onthoudt de simulator de instellingen
   sed -i -e "s|<property id=\"address\" type=\"string\"></property>|<property id=\"address\" type=\"string\">$2</property>|" \
          -e "s|<property id=\"token\" type=\"string\"></property>|<property id=\"token\" type=\"string\">$3</property>|" /tmp/b/resources/settings/properties.xml
   # Zonder tegel start de simulator meteen in de app zelf
@@ -34,17 +35,23 @@ mkdir -p /root/.Garmin/ConnectIQ; echo 'TimeSetting=1' >> /root/.Garmin/ConnectI
 export DISPLAY=:1 DONT_FAKE_MONOTONIC=1 FAKETIME_DONT_FAKE_MONOTONIC=1
 Xvfb :1 -screen 0 1280x1024x24 > /dev/null 2>&1 &
 sleep 2
-shot() { import -window root /tmp/s.png; convert /tmp/s.png -crop "${2:-436x436+105+247}" +repage "out/$1.png"; }
+fouten() { grep -A12 -i "error\|exception" /tmp/app.log && : > /tmp/app.log; }
+shot() { fouten; import -window root /tmp/s.png; convert /tmp/s.png -crop "${2:-436x436+105+247}" +repage "out/$1.png"; }
 at() { echo $((115 + $1)) $((257 + $2)); }
 tap() { xdotool mousemove $(at "$1" "$2") mousedown 1; sleep .08; xdotool mouseup 1; sleep .5; }
 key() { case $1 in start) p="559 328";; back) p="568 608";; up) p="37 461";; down) p="76 608";; esac; xdotool mousemove $p mousedown 1; sleep .12; xdotool mouseup 1; sleep .5; }
 swipe() { xdotool mousemove $(at 208 "$1") mousedown 1; for i in 1 2 3 4 5 6; do sleep .02; xdotool mousemove $(at 208 $(($1 + ($2 - $1) * i / 6))); done; xdotool mouseup 1; sleep .5; }
 asked() { grep -c "GET /api" /tmp/ha.log; }
-# Start een app; bij home wachten tot hij de stand in huis heeft gekregen
+# Start een app; bij home wachten tot hij de stand in huis heeft gevraagd, en zo nodig nog eens starten
 app() {
-  local before; before=$(asked); pkill -f monkeydo; sleep .5; monkeydo "/tmp/$1.prg" fr265 > /tmp/app.log 2>&1 &
-  before=$(asked)
-  if [ "$1" = home ]; then for _ in $(seq 1 90); do sleep .4; [ "$(asked)" -gt "$before" ] && break; done; sleep "${2:-1.7}"; else sleep "${2:-20}"; fi
+  local before; before=$(asked)
+  for _ in 1 2 3; do
+    pkill -f monkeydo; sleep .5; monkeydo "/tmp/$1.prg" fr265 > /tmp/app.log 2>&1 &
+    if [ "$1" != home ]; then sleep "${2:-20}"; return; fi
+    for _ in $(seq 1 50); do sleep .4; [ "$(asked)" -gt "$before" ] && break 2; done
+    echo "nog eens starten"
+  done
+  sleep "${2:-1.7}"
 }
 field() { xdotool mousemove "$1" "$2" click --repeat 3 --delay 80 1; sleep .3; xdotool key ctrl+a; xdotool type "$3"; sleep .4; }
 nl() { xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 107 933 click 1; sleep 2; field 256 203 52.09; field 360 203 5.12; xdotool mousemove 1218 832 click 1; sleep 1.5; }
@@ -58,11 +65,11 @@ key start; shot 02-versturen; sleep 1; shot 03-versturen; sleep 1; shot 04-geluk
 start '2026-12-27 08:00:00'
 shot 10-08u-leaving; key down; shot 11-omlaag; key up; key up; shot 12-heating; key start; shot 13-verwarming
 key up; key up; shot 14-warmer; tap 158 320; shot 15-min; tap 258 320; tap 258 320; shot 16-plus; swipe 250 120; shot 17-veeg
-key back; shot 18-terug; key start; tap 208 170; sleep 3; shot 19-gezet; said "08:00"
+key back; shot 18-terug; key start; tap 208 170; sleep 1.6; shot 19-gezet; sleep 3; said "08:00"
 
 start '2026-12-27 19:30:00'
-shot 20-1930-lights; tap 208 346; shot 21-kies-sleep; swipe 120 280; shot 22-veeg; tap 328 277; tap 328 277; sleep 3; shot 23-lampen; sleep 2
-app home; tap 208 70; tap 208 208; sleep 3; shot 24-stofzuiger; sleep 2; app home; tap 208 70; shot 25-bezig; tap 328 139; shot 26-thuis; tap 208 208; sleep 3; shot 27-welkom; said "19:30"
+shot 20-1930-lights; tap 208 346; shot 21-kies-sleep; swipe 120 280; shot 22-veeg; tap 328 277; tap 328 277; sleep 1.4; shot 23-lampen; sleep 3
+app home; tap 208 70; tap 208 208; sleep 1.4; shot 24-stofzuiger; sleep 3; app home; tap 208 70; shot 25-bezig; tap 328 139; shot 26-thuis; tap 208 208; sleep 1.4; shot 27-welkom; sleep 3; said "19:30"
 
 echo "== fouten"
 for m in 401 404 404html html 500; do echo $m > /tmp/mode; app home; shot "30-$m"; done
