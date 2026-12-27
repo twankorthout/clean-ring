@@ -61,13 +61,10 @@ start() { pkill -f monkeydo; pkill -x simulator; sleep 2; faketime -f "@$1" simu
 said() { echo "--- $1"; cat /tmp/app.log; }
 
 hold() { xdotool mousemove 323 465 mousedown 1; sleep 1.6; xdotool mouseup 1; }
+ble() { xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 121 108; sleep 1; xdotool mousemove 330 108; sleep .5; xdotool mousemove 400 108; sleep 1; xdotool mousemove 640 108; sleep .5; xdotool mousemove 690 "$1" click 1; sleep 2; }
 start '2026-12-27 22:15:00'
-shot 50-2215
-app alleen; hold; sleep 4; shot 51-zonder-home; echo "== zonder home"; cat /tmp/app.log
-app echt 24; shot 52-tegel; tap 208 60; sleep 3; shot 53-uit-tegel; echo "== tegel"; cat /tmp/app.log
-xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 121 108; sleep 1; xdotool mousemove 330 108; sleep .6; shot 54-menu 900x400+0+0
-for y in 133 158; do
-  xdotool key Escape Escape; sleep .5; xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 121 108; sleep 1; xdotool mousemove 330 108; sleep .5; xdotool mousemove 350 $y click 1; sleep 1.5
-  monkeydo /tmp/home.prg fr265 > /tmp/app.log 2>&1 & sleep 22; shot 55-verbinding-$y; tap 208 208; sleep 2; shot 56-opnieuw-$y; echo "== verbinding $y"; cat /tmp/app.log; pkill -f monkeydo
-done
+shot 60-verbonden
+ble 133; shot 61-net-weg; key start; sleep 1.5; shot 62-start-zonder-telefoon; echo "== tijdens gebruik"; cat /tmp/app.log
+tap 208 208; sleep 1; shot 63-opnieuw-zonder; ble 158; tap 208 208; sleep 3; shot 64-weer-verbonden; echo "== weer verbonden"; cat /tmp/app.log
+ble 133; pkill -f monkeydo; monkeydo /tmp/home.prg fr265 > /tmp/app.log 2>&1 & sleep 26; shot 65-openen-zonder-telefoon; echo "== openen zonder"; cat /tmp/app.log
 echo "== nagebootste Home Assistant"; tail -12 /tmp/ha.log
