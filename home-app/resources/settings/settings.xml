@@ -1,0 +1,8 @@
+<settings>
+    <setting propertyKey="@Properties.address" title="@Strings.AddressTitle" prompt="@Strings.AddressPrompt">
+        <settingConfig type="alphaNumeric"/>
+    </setting>
+    <setting propertyKey="@Properties.token" title="@Strings.TokenTitle" prompt="@Strings.TokenPrompt">
+        <settingConfig type="alphaNumeric"/>
+    </setting>
+</settings>

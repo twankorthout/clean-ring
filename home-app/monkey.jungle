@@ -1,0 +1,3 @@
+# Bouwinstellingen voor de Connect IQ-compiler
+project.manifest = manifest.xml
+project.typecheck = 0

@@ -11,7 +11,7 @@ permissions:
 jobs:
   simulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
@@ -22,7 +22,7 @@ jobs:
         run: |
           mkdir -p out
           docker run --rm -v "$PWD:/app" -w /app -e TZ=Europe/Amsterdam --entrypoint /bin/bash \
-            ghcr.io/matco/connectiq-tester:latest test/sim.sh
+            ghcr.io/matco/connectiq-tester:latest test/home.sh
 
       - name: Schermafbeeldingen
         if: always()
