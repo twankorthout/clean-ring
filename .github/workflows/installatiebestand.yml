@@ -1,5 +1,5 @@
-# Tijdelijk: bouwt het bestand voor Garmins winkel, met een nieuwe ondertekensleutel.
-# De sleutel verlaat deze machine alleen versleuteld (voor de houder van test/ontvang.crt).
+# Tijdelijk: bouwt de bestanden voor Garmins winkel met een wegwerpsleutel en zet ze in het log.
+# De echte handtekening komt er daarna buiten GitHub op.
 name: Maak installatiebestand
 
 on:
@@ -22,19 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Bouwen en ondertekenen
+      - name: Bouwen
         run: |
-          umask 077
-          key="$RUNNER_TEMP/developer_key"
-          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$key"
+          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/key"
           docker pull -q "$TOOLS"
-          mkdir -p "$RUNNER_TEMP/out"
-          docker run --rm --network none -v "$PWD:/app:ro" -v "$key:/developer_key:ro" -v "$RUNNER_TEMP/out:/out" -w /app \
-            --entrypoint java "$TOOLS" -jar /connectiq/bin/monkeybrains.jar \
-            -e -r -w -f monkey.jungle -y /developer_key -o /out/clean-ring.iq
-          sudo chown -R "$USER" "$RUNNER_TEMP/out"
-          openssl cms -encrypt -binary -aes-256-cbc -in "$key" -outform DER -out "$RUNNER_TEMP/out/sleutel.cms" test/ontvang.crt
-          rm -f "$key"
-          cd "$RUNNER_TEMP/out"
-          sha256sum clean-ring.iq sleutel.cms
-          for f in clean-ring.iq sleutel.cms; do echo "@@BEGIN $f"; base64 -w 4000 "$f"; echo "@@END"; done
+          mkdir -p out
+          bouw() {
+            docker run --rm --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/key:/key:ro" -v "$PWD/out:/out" -w "/app/$1" \
+              --entrypoint java "$TOOLS" -jar /connectiq/bin/monkeybrains.jar -e -r -w -f monkey.jungle -y /key -o "/out/$2.iq"
+          }
+          bouw . clean-ring
+          bouw home-app clean-ring-home
+          sha256sum out/*.iq
+          for f in out/*.iq; do echo "@@BEGIN $(basename "$f")"; base64 -w 4000 "$f"; echo "@@END"; done

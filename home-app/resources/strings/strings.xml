@@ -1,0 +1,8 @@
+<strings>
+    <string id="AppName">Home</string>
+    <string id="ShortcutName">Clean Ring Home</string>
+    <string id="AddressTitle">Home Assistant address</string>
+    <string id="AddressPrompt">https://your-name.duckdns.org</string>
+    <string id="TokenTitle">Access token</string>
+    <string id="TokenPrompt">From your Home Assistant profile, under Security</string>
+</strings>

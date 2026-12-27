@@ -1,0 +1,9 @@
+<fonts>
+    <font id="TitleFont" filename="title.fnt" antialias="true" />
+    <font id="SignFont" filename="sign.fnt" antialias="true" />
+    <font id="TextFont" filename="text.fnt" antialias="true" />
+    <font id="SmallFont" filename="small.fnt" antialias="true" />
+    <font id="TempFont" filename="temp.fnt" antialias="true" />
+    <font id="IconFont" filename="icons.fnt" antialias="true" />
+    <font id="MarkFont" filename="marks.fnt" antialias="true" />
+</fonts>
