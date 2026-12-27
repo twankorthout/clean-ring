@@ -20,11 +20,14 @@ build() { # naam, adres, token
   rm -rf /tmp/b; cp -r home-app /tmp/b
   sed -i -e "s|<property id=\"address\" type=\"string\"></property>|<property id=\"address\" type=\"string\">$2</property>|" \
          -e "s|<property id=\"token\" type=\"string\"></property>|<property id=\"token\" type=\"string\">$3</property>|" /tmp/b/resources/settings/properties.xml
+  # Zonder tegel start de simulator meteen in de app zelf
+  [ -n "$4" ] || python3 -c "import re; p='/tmp/b/source/HomeApp.mc'; s=open(p, encoding='utf8').read(); n=re.sub(r'    function getGlanceView\(\) \{.*?\n    \}\n', '', s, flags=re.S); assert n != s; open(p, 'w', encoding='utf8').write(n)" || exit 1
   monkeyc -f /tmp/b/monkey.jungle -d fr265 -o "/tmp/$1.prg" -y /tmp/key.der -w || exit 1
 }
 echo "== bouwen"
 build home "Https://HA.test/lovelace/0 " " Bearer TEST.token_1"
 build leeg "" ""
+build echt "ha.test" "TEST.token_1" tegel
 monkeyc -f monkey.jungle -d fr265 -o /tmp/face.prg -y /tmp/key.der -w || exit 1
 
 mkdir -p /root/.Garmin/ConnectIQ; echo 'TimeSetting=1' >> /root/.Garmin/ConnectIQ/simulator.ini
@@ -64,6 +67,7 @@ app leeg; shot 36-instellen
 app home; sleep 32; shot 37-na-30s; said "fouten"
 
 echo "== wijzerplaat"
-app home; app face 14; shot 40-wijzerplaat; xdotool mousemove 323 465 mousedown 1; sleep 1.6; xdotool mouseup 1; sleep 3; shot 41-vasthouden 631x921+0+0; said "vasthouden"
+app echt; shot 38-tegel; tap 208 100; sleep 3; shot 39-uit-tegel
+app face 14; shot 40-wijzerplaat; xdotool mousemove 323 465 mousedown 1; sleep 1.6; xdotool mouseup 1; sleep 3; shot 41-vasthouden 631x921+0+0; said "vasthouden"
 echo "== nagebootste Home Assistant"; cat /tmp/ha.log
 echo "== simulator"; tail -30 /tmp/sim.log
