@@ -210,12 +210,13 @@ class HomeView extends WatchUi.View {
     }
 
     private function submit() {
-        _link.press(CODES[_selected], _selected == HEATING ? _target : null);
         _screen = SENDING;
         _began = System.getTimer();
         _tick.stop();
         _tick.start(method(:onTick), 50, true);
         later(:onSilence, PATIENCE);
+        // Als laatste: zonder telefoon komt het antwoord al voordat deze regel klaar is
+        _link.press(CODES[_selected], _selected == HEATING ? _target : null);
     }
 
     private function near(x, y, toX, toY, reach) {
