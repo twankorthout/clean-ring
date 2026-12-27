@@ -1,5 +1,5 @@
-# Controleert bij elke wijziging op main of de wijzerplaat nog bouwt met Garmins compiler.
-name: Bouw wijzerplaat
+# Controleert bij elke wijziging op main of de wijzerplaat en de Home-app nog bouwen met Garmins compiler.
+name: Bouw wijzerplaat en Home-app
 
 on:
   push:
@@ -30,6 +30,8 @@ jobs:
       - name: Bouwen
         run: |
           docker pull -q "$TOOLS"
-          docker run --rm --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/developer_key:/developer_key:ro" -w /app \
-            --entrypoint java "$TOOLS" -jar /connectiq/bin/monkeybrains.jar \
-            -e -r -w -f monkey.jungle -y /developer_key -o /tmp/clean-ring.iq
+          for map in . home-app; do
+            docker run --rm --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/developer_key:/developer_key:ro" -w "/app/$map" \
+              --entrypoint java "$TOOLS" -jar /connectiq/bin/monkeybrains.jar \
+              -e -r -w -f monkey.jungle -y /developer_key -o /tmp/app.iq
+          done

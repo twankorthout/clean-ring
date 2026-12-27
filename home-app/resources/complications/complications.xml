@@ -1,0 +1,4 @@
+<!-- Laat Clean Ring deze app openen; alleen apps met dezelfde ontwikkelaarssleutel zien dit -->
+<complications>
+    <complication id="0" access="private" longLabel="@Strings.ShortcutName" shortLabel="@Strings.AppName" icon="@Drawables.ShortcutIcon"/>
+</complications>

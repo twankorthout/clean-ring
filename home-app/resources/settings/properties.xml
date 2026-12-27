@@ -1,0 +1,5 @@
+<!-- Adres en token horen in de instellingen op de telefoon, nooit in dit bestand -->
+<properties>
+    <property id="address" type="string"></property>
+    <property id="token" type="string"></property>
+</properties>
