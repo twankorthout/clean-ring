@@ -29,6 +29,8 @@ echo "== bouwen"
 build home "Https://HA.test/lovelace/0 " " Bearer TEST.token_1"
 build leeg "" ""
 build echt "ha.test" "TEST.token_1" tegel
+rm -rf /tmp/f; mkdir /tmp/f; cp -r manifest.xml monkey.jungle source resources /tmp/f/; sed -i 's/const HOME_APP = "Clean Ring Home"/const HOME_APP = "Bestaat niet"/' /tmp/f/source/CleanRingApp.mc
+monkeyc -f /tmp/f/monkey.jungle -d fr265 -o /tmp/alleen.prg -y /tmp/key.der -w || exit 1
 monkeyc -f monkey.jungle -d fr265 -o /tmp/face.prg -y /tmp/key.der -w || exit 1
 
 mkdir -p /root/.Garmin/ConnectIQ; echo 'TimeSetting=1' >> /root/.Garmin/ConnectIQ/simulator.ini
@@ -58,7 +60,14 @@ nl() { xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 107 933 cli
 start() { pkill -f monkeydo; pkill -x simulator; sleep 2; faketime -f "@$1" simulator > /tmp/sim.log 2>&1 & sleep 7; app home; nl; app home; }
 said() { echo "--- $1"; cat /tmp/app.log; }
 
-start '2026-12-27 19:30:00'
-echo hang > /tmp/mode; app home 3; shot 34-wachten; key start; sleep 1; shot 34b-verstuurd; sleep 21; shot 35-stil; echo "== log"; cat /tmp/app.log; echo ok > /tmp/mode
-app leeg; shot 36-instellen; cat /tmp/app.log
+hold() { xdotool mousemove 323 465 mousedown 1; sleep 1.6; xdotool mouseup 1; }
+start '2026-12-27 22:15:00'
+shot 50-2215
+app alleen; hold; sleep 4; shot 51-zonder-home; echo "== zonder home"; cat /tmp/app.log
+app echt 24; shot 52-tegel; tap 208 60; sleep 3; shot 53-uit-tegel; echo "== tegel"; cat /tmp/app.log
+xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 121 108; sleep 1; xdotool mousemove 330 108; sleep .6; shot 54-menu 900x400+0+0
+for y in 133 158; do
+  xdotool key Escape Escape; sleep .5; xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 121 108; sleep 1; xdotool mousemove 330 108; sleep .5; xdotool mousemove 350 $y click 1; sleep 1.5
+  monkeydo /tmp/home.prg fr265 > /tmp/app.log 2>&1 & sleep 22; shot 55-verbinding-$y; tap 208 208; sleep 2; shot 56-opnieuw-$y; echo "== verbinding $y"; cat /tmp/app.log; pkill -f monkeydo
+done
 echo "== nagebootste Home Assistant"; tail -12 /tmp/ha.log
