@@ -255,7 +255,7 @@ class HomeView extends WatchUi.View {
     }
 
     function onSilence() as Void {
-        _link.stop();
+        _link.forget();
         onAnswer(Communications.NETWORK_REQUEST_TIMED_OUT, null);
     }
 
@@ -292,20 +292,21 @@ class HomeView extends WatchUi.View {
         later(:leave, GOODBYE);
     }
 
+    // Een antwoord zonder JSON komt binnen als -400, dus ook een geweigerd token kan die code geven
     private function fail(code, data) {
+        var pressed = _screen == SENDING;
         _tick.stop();
         if (code == Communications.BLE_CONNECTION_UNAVAILABLE || code == Communications.BLE_HOST_TIMEOUT || !System.getDeviceSettings().phoneConnected) {
             report(MARK_NO_PHONE, BAD, "No phone", "Tap to retry", "");
-        } else if (code == 401 || code == 403) {
-            report(MARK_PROBLEM, BAD, "No access", "Check the token", "");
-        } else if (code == 400 && _screen == SENDING) {
-            report(MARK_PROBLEM, BAD, "Not found", SCRIPT, "in Home Assistant");
         } else if (code == 404 && data instanceof Lang.Dictionary) {
             report(MARK_PROBLEM, BAD, "Not found", SENSOR, "in Home Assistant");
-        } else if (code == 404 || code == Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE || code == Communications.SECURE_CONNECTION_REQUIRED) {
-            report(MARK_PROBLEM, BAD, "Not found", "Check the address", "Code " + code);
-        } else if (code == 500) {
-            report(MARK_PROBLEM, BAD, "Not done", "Check Home Assistant", "");
+        } else if (pressed && (code >= 400 || code == Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE)) {
+            report(MARK_PROBLEM, BAD, "Not done", "Check " + SCRIPT, "Code " + code);
+        } else if (code == 401 || code == 403) {
+            report(MARK_PROBLEM, BAD, "No access", "Check the token", "Code " + code);
+        } else if (code == 404 || code == Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE || code == Communications.INVALID_HTTP_HEADER_FIELDS_IN_NETWORK_RESPONSE
+            || code == Communications.SECURE_CONNECTION_REQUIRED || code == Communications.UNSUPPORTED_CONTENT_TYPE_IN_RESPONSE) {
+            report(MARK_PROBLEM, BAD, "No access", "Check address and token", "Code " + code);
         } else {
             report(MARK_PROBLEM, BAD, "No answer", "Tap to retry", "Code " + code);
         }

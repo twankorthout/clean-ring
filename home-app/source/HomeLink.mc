@@ -7,12 +7,27 @@ import Toybox.StringUtil;
 const SENSOR = "sensor.horloge";
 const SCRIPT = "script.horloge";
 
+// Een vraag aan Home Assistant. De optie :context van makeWebRequest doet hetzelfde,
+// maar laat de app vastlopen als er geen verbinding met de telefoon is.
+class Question {
+
+    private var _link;
+
+    function initialize(link) {
+        _link = link;
+    }
+
+    function onResponse(code, data) as Void {
+        _link.onAnswer(self, code, data);
+    }
+}
+
 // Praat met Home Assistant, via Garmin Connect op de telefoon
 class HomeLink {
 
     private var _answer;
-    private var _turn = 0;
-    private var _busy = false;
+    private var _questions = [];
+    private var _current = null;
 
     // answer krijgt (code, data) van elk antwoord
     function initialize(answer) {
@@ -38,34 +53,30 @@ class HomeLink {
         send("/api/services/script/horloge", data, Communications.HTTP_REQUEST_METHOD_POST);
     }
 
-    // Vergeet de lopende vraag; een antwoord dat toch nog komt telt niet meer
-    function stop() {
-        _turn += 1;
-        if (_busy) {
-            _busy = false;
-            Communications.cancelAllRequests();
-        }
-    }
-
-    function onAnswer(code, data, turn) {
-        if (turn == _turn) {
-            _busy = false;
+    // Alleen het antwoord op de laatste vraag telt
+    function onAnswer(question, code, data) {
+        if (question == _current) {
+            _current = null;
             _answer.invoke(code, data);
         }
     }
 
+    // Wacht niet langer; een antwoord dat toch nog komt telt niet meer
+    function forget() {
+        _current = null;
+    }
+
     private function send(path, data, kind) {
-        stop();
-        _busy = true;
+        _current = new Question(self);
+        _questions.add(_current);
         Communications.makeWebRequest(address() + path, data, {
             :method => kind,
             :headers => {
                 "Authorization" => "Bearer " + token(),
                 "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
             },
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
-            :context => _turn
-        }, method(:onAnswer));
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        }, _current.method(:onResponse));
     }
 
     // Alleen het adres zelf, met https ervoor en zonder wat er na de schuine streep komt

@@ -74,13 +74,14 @@ app home; tap 208 70; tap 208 208; sleep 1.4; shot 24-stofzuiger; sleep 3; app h
 echo "== fouten"
 for m in 401 404 404html html 500; do echo $m > /tmp/mode; app home; shot "30-$m"; done
 echo ok > /tmp/mode; app home; echo 400 > /tmp/mode; key start; sleep 2; shot 31-400; echo ok > /tmp/mode; tap 208 208; sleep 2; shot 32-opnieuw
-echo 500 > /tmp/mode; key start; sleep 2; shot 33-500
-echo hang > /tmp/mode; app home 3; shot 34-wachten; key start; sleep 21; shot 35-stil; echo ok > /tmp/mode
+echo 500 > /tmp/mode; key start; sleep 2; shot 33-500; tap 208 208; sleep 2; shot 33b-terug
+echo hang > /tmp/mode; app home 3; shot 34-wachten; key start; sleep 21.5; shot 35-stil; echo ok > /tmp/mode; tap 208 208; sleep 3; shot 35b-hersteld
 app leeg; shot 36-instellen
 app home; sleep 32; shot 37-na-30s; said "fouten"
 
 echo "== wijzerplaat"
 app echt; shot 38-tegel; tap 208 100; sleep 3; shot 39-uit-tegel
 app face; shot 40-wijzerplaat; xdotool mousemove 323 465 mousedown 1; sleep 1.6; xdotool mouseup 1; sleep 3; shot 41-vasthouden 631x921+0+0; said "vasthouden"
+xdotool mousemove 73 12 click 1; sleep 2; shot 90-menu 1280x1024+0+0
 echo "== nagebootste Home Assistant"; cat /tmp/ha.log
 echo "== simulator"; tail -30 /tmp/sim.log

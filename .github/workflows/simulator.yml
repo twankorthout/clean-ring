@@ -22,7 +22,7 @@ jobs:
         run: |
           mkdir -p out
           docker run --rm -v "$PWD:/app" -w /app -e TZ=Europe/Amsterdam --entrypoint /bin/bash \
-            ghcr.io/matco/connectiq-tester:latest test/kort.sh
+            ghcr.io/matco/connectiq-tester:latest test/home.sh
 
       - name: Schermafbeeldingen
         if: always()
