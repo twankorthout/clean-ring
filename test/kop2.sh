@@ -27,11 +27,14 @@ build() { # naam, adres, token
   monkeyc -f /tmp/b/monkey.jungle -d fr265 -o "/tmp/$1.prg" -y /tmp/key.der -w || exit 1
 }
 echo "== bouwen"
-build home "ha.test" "TEST.token_1"
-build druk "ha.test" "TEST.token_1"
-build terug "ha.test" "TEST.token_1"
-build doof "ha.test" "TEST.token_1"
-
+for v in $VARIANTEN; do
+  case $v in
+    leeg) build leeg "" "";;
+    echt) build echt "ha.test" "TEST.token_1" tegel;;
+    face) monkeyc -f monkey.jungle -d fr265 -o /tmp/face.prg -y /tmp/key.der -w || exit 1;;
+    *) build "$v" "ha.test" "TEST.token_1";;
+  esac
+done
 
 mkdir -p /root/.Garmin/ConnectIQ; echo 'TimeSetting=1' >> /root/.Garmin/ConnectIQ/simulator.ini
 export DISPLAY=:1 DONT_FAKE_MONOTONIC=1 FAKETIME_DONT_FAKE_MONOTONIC=1

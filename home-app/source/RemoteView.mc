@@ -41,8 +41,9 @@ class RemoteView extends Page {
     // Dingen die straks moeten gebeuren
     enum { HOLD, CALM, LOOK, SILENCE, SLEEPY }
 
-    // Zelf gesloten, met BACK?
+    // Zelf gesloten, met BACK? En is hij gebruikt sinds hij voor het laatst open ging?
     var closed = false;
+    var used = true;
 
     private var _house;
     private var _link;
@@ -105,6 +106,7 @@ class RemoteView extends Page {
 
     // De vinger sleept over het scherm: begin, onderweg of losgelaten
     function drag(kind, x, y) {
+        used = true;
         _dragged = System.getTimer();
         if (kind == WatchUi.DRAG_TYPE_START) {
             letGo();
@@ -115,7 +117,7 @@ class RemoteView extends Page {
             var right = x - _from[0];
             var down = y - _from[1];
             // Onderweg pas als de richting duidelijk is; losgelaten telt ook een heel kort veegje
-            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 12 : 28)) {
+            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 12 : 20)) {
                 _from = null;
                 _counted = true;
                 hold(right.abs() > down.abs() ? (right > 0 ? 1 : 3) : (down > 0 ? 2 : 0));
@@ -137,6 +139,7 @@ class RemoteView extends Page {
 
     // Een swipe zoals Garmin hem meldt. Nodig voor een heel snelle veeg, die geen slepen geeft
     function swipe(way) {
+        used = true;
         var now = System.getTimer();
         if (_dragging ? _counted : now - _echo < 0) {
             return;

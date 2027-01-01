@@ -56,7 +56,6 @@ class HomeView extends Page {
     private var _began = 0;
     private var _opened = null;
     private var _remote = null;
-    private var _reopened = null;
 
     function initialize() {
         Page.initialize();
@@ -200,10 +199,10 @@ class HomeView extends Page {
         WatchUi.pushView(_remote, new RemoteDelegate(_remote), WatchUi.SLIDE_IMMEDIATE);
     }
 
-    // Terug met BACK. Sloot het horloge hem zelf, na een swipe naar rechts, dan gaat hij meteen weer open
+    // Terug met BACK. Sloot het horloge hem zelf na een swipe naar rechts, dan gaat hij meteen weer open.
+    // Is hij sindsdien niet gebruikt, dan wil het horloge hem echt niet openhouden
     private function returned() {
-        var soon = _reopened != null && System.getTimer() - _reopened < 1000;
-        if (_remote.closed || soon) {
+        if (_remote.closed || !_remote.used) {
             _remote = null;
             _link.answer = method(:onAnswer);
             awake();
@@ -211,7 +210,7 @@ class HomeView extends Page {
                 _link.look();
             }
         } else {
-            _reopened = System.getTimer();
+            _remote.used = false;
             later(:reopen, 50);
         }
     }
