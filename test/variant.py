@@ -1,0 +1,20 @@
+"""Past de kopie in /tmp/b aan voor een test."""
+import re, sys
+from pathlib import Path
+name = sys.argv[1]
+p = Path('/tmp/b/source/RemoteDelegate.mc')
+s = p.read_text(encoding='utf8')
+# Elke aanraking in het log
+for f, what in (('onKey', 'event.getKey()'), ('onTap', 'event.getCoordinates()'), ('onHold', 'event.getCoordinates()'), ('onDrag', 'event.getType() + " " + event.getCoordinates()'),
+                ('onSwipe', 'event.getDirection()'), ('onKeyPressed', 'event.getKey()')):
+    s, n = re.subn(r'(function %s\(event\) \{\n)' % f, r'\1        System.println(System.getTimer() + " %s " + %s);\n' % (f, what), s)
+    assert n == 1, f
+s = s.replace('    function onBack() {\n', '    function onBack() {\n        System.println(System.getTimer() + " onBack");\n')
+if name == 'terug':
+    # Alsof het horloge zich niets aantrekt van "zelf afgehandeld"
+    s = s.replace('        _view.swipe(event.getDirection());\n        return true;', '        _view.swipe(event.getDirection());\n        return false;')
+    s = s.replace('_view.wasDragged()) {\n            return true;', '_view.wasDragged()) {\n            return false;')
+p.write_text(s, encoding='utf8')
+if name == 'plaatje':
+    import subprocess
+    subprocess.run(['convert', '-size', '512x512', 'xc:none', '-fill', 'orange', '-draw', 'circle 256,256 256,10', '-fill', 'white', '-draw', 'rectangle 200,60 312,452', '/tmp/b/resources/drawables/youtube.png'], check=True)

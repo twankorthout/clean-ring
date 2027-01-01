@@ -1,7 +1,7 @@
 """Nagebootste Home Assistant voor de test: https://ha.test, met dezelfde soort antwoorden als de echte."""
 import http.server, json, ssl, time
 
-STATE = ["on", "docked", "18.4", "18.5", "17", "15", "19", "1"]
+STATE = ["on", "on 12", "18.4", "18.5", "17", "15", "19", "1"]
 
 
 def entity(name, state, **attributes):
@@ -34,7 +34,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_any(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         mode = open("/tmp/mode").read().strip()
-        print(f"{self.command} {self.path} | {self.headers.get('Authorization')} | {self.headers.get('Content-Type')} | {body} [{mode}]", flush=True)
+        print(time.strftime("%H:%M:%S"), f"{time.time() % 1:.2f}"[1:], f"{self.command} {self.path} | {self.headers.get('Authorization')} | {self.headers.get('Content-Type')} | {body} [{mode}]", flush=True)
         if mode == "hang":
             time.sleep(60)
         if mode == "html":
@@ -55,12 +55,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             button = data["button"]
             if button == "lights":
                 STATE[0] = "off" if STATE[0] == "on" else "on"
-            elif button == "vacuum":
-                STATE[1] = "docked" if STATE[1] == "cleaning" else "cleaning"
+            elif button == "tv":
+                for key in data["keys"].split(","):
+                    name, _, count = key.partition("*")
+                    volume = int(STATE[1].split(" ")[1]) if " " in STATE[1] else 12
+                    if name in ("louder", "softer") and STATE[1] != "off":
+                        STATE[1] = f"on {volume + int(count or 1) * (1 if name == 'louder' else -1)}"
+                    elif name == "off" or (name == "power" and STATE[1] != "off"):
+                        STATE[1] = "off"
+                    elif name in ("on", "power", "youtube", "vod") and STATE[1] == "off":
+                        STATE[1] = "on 12"
+                time.sleep(float(open("/tmp/traag").read() or 0.6))
+                return self.answer(200, [entity("script.horloge", "off", mode="parallel", current=0, friendly_name="Horloge")])
             elif button == "heating":
                 STATE[3] = str(data["temperature"])
             elif button in ("sleep", "leaving"):
-                STATE[0], STATE[3] = "off", STATE[4 if button == "sleep" else 5]
+                STATE[0], STATE[1], STATE[3] = "off", "off", STATE[4 if button == "sleep" else 5]
             elif button == "home":
                 STATE[0], STATE[3] = "on", STATE[6]
             time.sleep(1.5)

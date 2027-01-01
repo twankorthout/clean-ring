@@ -1,4 +1,6 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="launcher_icon.png" />
     <bitmap id="ShortcutIcon" filename="launcher_icon.png" />
+    <!-- Het plaatje op de YouTube-knop. Vervang youtube.png gerust door een ander vierkant plaatje -->
+    <bitmap id="YouTubeIcon" filename="youtube.png" scaleX="40" scaleY="40" />
 </drawables>
