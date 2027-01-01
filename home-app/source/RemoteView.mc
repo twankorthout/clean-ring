@@ -101,8 +101,8 @@ class RemoteView extends Page {
         } else if (_from != null) {
             var right = x - _from[0];
             var down = y - _from[1];
-            // Losgelaten telt een kortere veeg ook
-            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 20 : 36)) {
+            // Onderweg pas als de richting duidelijk is; losgelaten telt ook een heel kort veegje
+            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 10 : 28)) {
                 _from = null;
                 hold(right.abs() > down.abs() ? (right > 0 ? 1 : 3) : (down > 0 ? 2 : 0));
             }

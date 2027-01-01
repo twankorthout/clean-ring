@@ -18,3 +18,14 @@ p.write_text(s, encoding='utf8')
 if name == 'plaatje':
     import subprocess
     subprocess.run(['convert', '-size', '512x512', 'xc:none', '-fill', 'orange', '-draw', 'circle 256,256 256,10', '-fill', 'white', '-draw', 'rectangle 200,60 312,452', '/tmp/b/resources/drawables/youtube.png'], check=True)
+
+if name == 'druk':
+    # Alsof de telefoon maar een bericht tegelijk aankan
+    q = Path('/tmp/b/source/HomeLink.mc'); t = q.read_text(encoding='utf8')
+    a = '        _asked.add(question);\n'
+    assert t.count(a) == 1
+    q.write_text(t.replace(a, a + '        if (_asked.size() > 1) {\n            System.println(System.getTimer() + " druk: " + question.path);\n            question.onResponse(Communications.BLE_QUEUE_FULL, null);\n            return;\n        }\n').replace('import Toybox.StringUtil;', 'import Toybox.StringUtil;\nimport Toybox.System;'), encoding='utf8')
+if name == 'kort':
+    q = Path('/tmp/b/source/RemoteView.mc'); t = q.read_text(encoding='utf8')
+    assert t.count('const REMOTE_IDLE = 600000;') == 1
+    q.write_text(t.replace('const REMOTE_IDLE = 600000;', 'const REMOTE_IDLE = 12000;'), encoding='utf8')
