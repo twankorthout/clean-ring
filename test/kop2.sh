@@ -13,7 +13,7 @@ openssl genrsa 4096 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -outform DER -ou
  cp ca.crt /usr/local/share/ca-certificates/test-ca.crt; update-ca-certificates) > /tmp/cert.log 2>&1 || tail /tmp/cert.log
 echo "127.0.0.1 ha.test" >> /etc/hosts
 echo ok > /tmp/mode; echo .6 > /tmp/traag
-python3 test/ha.py > /tmp/ha.log 2>&1 &
+: > /tmp/ha.log; python3 test/ha.py >> /tmp/ha.log 2>&1 &
 sleep 1; echo "controle: $(curl -s -m 5 -o /dev/null -w '%{http_code}' https://ha.test/ 2>&1 || python3 -c "import urllib.request as u; print(u.urlopen('https://ha.test/').status)" 2>&1 | tail -1)"
 
 build() { # naam, adres, token
@@ -47,9 +47,9 @@ asked() { grep -c "GET /api" /tmp/ha.log; }
 # Start een app; bij home wachten tot hij de stand in huis heeft gevraagd, en zo nodig nog eens starten
 app() {
   local before; before=$(asked)
-  if [ "$1" = leeg ] || [ "$1" = echt ] || [ "$1" = face ]; then pkill -f monkeydo; sleep .5; monkeydo "/tmp/$1.prg" fr265 > /tmp/app.log 2>&1 & sleep "${2:-20}"; return; fi
+  if [ "$1" = leeg ] || [ "$1" = echt ] || [ "$1" = face ]; then pkill -f monkeydo; sleep .5; monkeydo "/tmp/$1.prg" fr265 >> /tmp/app.log 2>&1 & sleep "${2:-20}"; return; fi
   for _ in 1 2 3; do
-    pkill -f monkeydo; sleep .5; monkeydo "/tmp/$1.prg" fr265 > /tmp/app.log 2>&1 &
+    pkill -f monkeydo; sleep .5; monkeydo "/tmp/$1.prg" fr265 >> /tmp/app.log 2>&1 &
     
     for _ in $(seq 1 50); do sleep .4; [ "$(asked)" -gt "$before" ] && break 2; done
     echo "nog eens starten"
@@ -59,7 +59,7 @@ app() {
 field() { xdotool mousemove "$1" "$2" click --repeat 3 --delay 80 1; sleep .3; xdotool key ctrl+a; xdotool type "$3"; sleep .4; }
 nl() { xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 107 933 click 1; sleep 2; field 256 203 52.09; field 360 203 5.12; xdotool mousemove 1218 832 click 1; sleep 1.5; }
 start() { pkill -f monkeydo; pkill -x simulator; sleep 2; faketime -f "@$1" simulator > /tmp/sim.log 2>&1 & sleep 7; app home; nl; app home; }
-said() { echo "--- $1"; cat /tmp/app.log; }
+said() { echo "--- $1"; cat /tmp/app.log; : > /tmp/app.log; }
 
 
 sleep_() { sleep "$1"; }

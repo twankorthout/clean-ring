@@ -31,6 +31,7 @@ const WAYS = ["up", "right", "down", "left"];
 // Tijden in milliseconden
 const HOLD_AFTER = 350;
 const STEP = 200;
+const ECHO = 300;
 const REMOTE_IDLE = 600000;
 
 // De afstandsbediening van de tv. Een swipe is een klik in die richting, waar je ook begint;
@@ -58,13 +59,20 @@ class RemoteView extends Page {
     private var _down = null;
     private var _heldSince = null;
 
-    // Wanneer er voor het laatst gesleept is, en of daar een richting uit kwam
-    private var _dragged = null;
+    // Ligt de vinger er nog op, gaf dit slepen al een richting, en wanneer was de laatste beweging?
+    private var _dragging = false;
     private var _counted = false;
+    private var _dragged = null;
+
+    // Na het slepen meldt Garmin dezelfde beweging nog eens als swipe. Tot dit moment telt die niet
+    private var _echo = System.getTimer();
 
     // Wat er oplicht: een richting of een knop
     private var _way = null;
     private var _lit = null;
+
+    // Kijkt hij opnieuw na een melding?
+    private var _retrying = false;
 
     function initialize(house, link) {
         Page.initialize();
@@ -101,6 +109,7 @@ class RemoteView extends Page {
         if (kind == WatchUi.DRAG_TYPE_START) {
             letGo();
             _from = [x, y];
+            _dragging = true;
             _counted = false;
         } else if (_from != null) {
             var right = x - _from[0];
@@ -114,6 +123,10 @@ class RemoteView extends Page {
         }
         if (kind == WatchUi.DRAG_TYPE_STOP) {
             _from = null;
+            _dragging = false;
+            if (_counted) {
+                _echo = _dragged + ECHO;
+            }
             letGo();
         }
     }
@@ -122,15 +135,17 @@ class RemoteView extends Page {
         return _dragged != null && System.getTimer() - _dragged < 1000;
     }
 
-    // Het horloge meldt na het slepen ook nog een swipe. Die telt alleen als het slepen zelf geen
-    // richting gaf, bijvoorbeeld bij een heel snelle veeg
+    // Een swipe zoals Garmin hem meldt. Nodig voor een heel snelle veeg, die geen slepen geeft
     function swipe(way) {
-        if (!_counted || !wasDragged()) {
-            _from = null;
-            _counted = true;
-            hold(way);
-            letGo();
+        var now = System.getTimer();
+        if (_dragging ? _counted : now - _echo < 0) {
+            return;
         }
+        _from = null;
+        _counted = true;
+        _echo = now + ECHO;
+        hold(way);
+        letGo();
     }
 
     private function hold(way) {
@@ -341,6 +356,7 @@ class RemoteView extends Page {
 
     private function retry() {
         _problem = null;
+        _retrying = true;
         plan(SLEEPY, REMOTE_IDLE);
         _link.look();
         WatchUi.requestUpdate();
@@ -357,10 +373,13 @@ class RemoteView extends Page {
                 plan(HOLD, null);
                 explain(code, data, true);
             }
+        } else if (code != 200 && _retrying) {
+            explain(code, data, false);
         } else if (code == 200 && _plans[LOOK] == null) {
             // Staat er al een nieuwe blik klaar, dan is deze stand van voor je laatste druk
             _house.read(data);
         }
+        _retrying = false;
         WatchUi.requestUpdate();
     }
 
