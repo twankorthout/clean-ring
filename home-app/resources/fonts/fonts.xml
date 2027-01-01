@@ -6,4 +6,8 @@
     <font id="TempFont" filename="temp.fnt" antialias="true" />
     <font id="IconFont" filename="icons.fnt" antialias="true" />
     <font id="MarkFont" filename="marks.fnt" antialias="true" />
+    <font id="WordFont" filename="word.fnt" antialias="true" />
+    <font id="NumberFont" filename="number.fnt" antialias="true" />
+    <font id="LabelFont" filename="label.fnt" antialias="true" />
+    <font id="ArrowFont" filename="arrows.fnt" antialias="true" />
 </fonts>
