@@ -28,7 +28,13 @@ const ARROWS = ["A", "B", "C", "D"];
 // De vier richtingen heten in script.horloge net zo; de volgorde is die van Garmins swipes
 const WAYS = ["up", "right", "down", "left"];
 
+// Zoveel punten ver is de richting van een veeg meteen duidelijk. Een korte veeg telt pas
+// als je loslaat of je vinger stil laat liggen
+const FAR = 20;
+const SHORT = 12;
+
 // Tijden in milliseconden
+const REST = 120;
 const HOLD_AFTER = 350;
 const STEP = 200;
 const ECHO = 300;
@@ -39,7 +45,7 @@ const REMOTE_IDLE = 600000;
 class RemoteView extends Page {
 
     // Dingen die straks moeten gebeuren
-    enum { HOLD, CALM, LOOK, SILENCE, SLEEPY }
+    enum { AIM, HOLD, CALM, LOOK, SILENCE, SLEEPY }
 
     // Zelf gesloten, met BACK? En is hij gebruikt sinds hij voor het laatst open ging?
     var closed = false;
@@ -48,15 +54,17 @@ class RemoteView extends Page {
     private var _house;
     private var _link;
     private var _clock = new Timer.Timer();
-    private var _plans = [null, null, null, null, null];
+    private var _plans = [null, null, null, null, null, null];
     private var _wordFont;
     private var _numberFont;
     private var _labelFont;
     private var _arrowFont;
     private var _screenIcon;
 
-    // Waar de vinger begon, welke richting hij vasthoudt en sinds wanneer de toets op de tv ingedrukt is
+    // Waar de vinger begon en het laatst was, welke richting hij vasthoudt en sinds wanneer
+    // de toets op de tv ingedrukt is
     private var _from = null;
+    private var _at = null;
     private var _down = null;
     private var _heldSince = null;
 
@@ -114,13 +122,12 @@ class RemoteView extends Page {
             _dragging = true;
             _counted = false;
         } else if (_from != null) {
-            var right = x - _from[0];
-            var down = y - _from[1];
-            // Onderweg pas als de richting duidelijk is; losgelaten telt ook een heel kort veegje
-            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 12 : 20)) {
-                _from = null;
-                _counted = true;
-                hold(right.abs() > down.abs() ? (right > 0 ? 1 : 3) : (down > 0 ? 2 : 0));
+            _at = [x, y];
+            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? SHORT : FAR)) {
+                aim();
+            } else {
+                // Een vinger die op een knop blijft liggen schuift ook wel eens een stukje
+                plan(AIM, near(x, y, _from[0], _from[1], SHORT) || keyAt(_from[0], _from[1]) != null ? null : REST);
             }
         }
         if (kind == WatchUi.DRAG_TYPE_STOP) {
@@ -131,6 +138,16 @@ class RemoteView extends Page {
             }
             letGo();
         }
+    }
+
+    // De richting is bekend: de toets gaat omlaag
+    private function aim() {
+        var right = _at[0] - _from[0];
+        var down = _at[1] - _from[1];
+        _from = null;
+        _counted = true;
+        plan(AIM, null);
+        hold(right.abs() > down.abs() ? (right > 0 ? 1 : 3) : (down > 0 ? 2 : 0));
     }
 
     function wasDragged() {
@@ -190,13 +207,10 @@ class RemoteView extends Page {
             retry();
             return;
         }
-        for (var i = 0; i < 6; i++) {
-            if (near(x, y, PLACE_X[i], PLACE_Y[i], 46)) {
-                press(i);
-                return;
-            }
-        }
-        if (near(x, y, 208, 208, 78)) {
+        var key = keyAt(x, y);
+        if (key != null) {
+            press(key);
+        } else if (near(x, y, 208, 208, 78)) {
             if (_house.isTvOff()) {
                 turnOn();
             } else {
@@ -204,6 +218,16 @@ class RemoteView extends Page {
                 light(CENTER, 350);
             }
         }
+    }
+
+    // Welke van de zes knoppen ligt hier?
+    private function keyAt(x, y) {
+        for (var i = 0; i < 6; i++) {
+            if (near(x, y, PLACE_X[i], PLACE_Y[i], 46)) {
+                return i;
+            }
+        }
+        return null;
     }
 
     // START is Home op de tv, en zet hem aan als hij uit staat
@@ -324,7 +348,11 @@ class RemoteView extends Page {
     }
 
     private function happen(what) {
-        if (what == HOLD) {
+        if (what == AIM) {
+            if (_from != null) {
+                aim();
+            }
+        } else if (what == HOLD) {
             _heldSince = System.getTimer();
             type(WAYS[_down] + "+");
             tick();
