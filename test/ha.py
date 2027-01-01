@@ -1,5 +1,5 @@
 """Nagebootste Home Assistant voor de test: https://ha.test, met dezelfde soort antwoorden als de echte."""
-import http.server, json, ssl, time
+import http.server, json, os, ssl, time
 
 STATE = ["on", "on 12", "18.4", "18.5", "17", "15", "19", "1"]
 
@@ -34,6 +34,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_any(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         mode = open("/tmp/mode").read().strip()
+        if os.path.exists("/tmp/tv"):  # de test zet de tv zelf in een stand
+            STATE[1] = open("/tmp/tv").read().strip()
+            os.remove("/tmp/tv")
         print(time.strftime("%H:%M:%S"), f"{time.time() % 1:.2f}"[1:], f"{self.command} {self.path} | {self.headers.get('Authorization')} | {self.headers.get('Content-Type')} | {body} [{mode}]", flush=True)
         if mode == "hang":
             time.sleep(60)
@@ -48,7 +51,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.command == "GET" and self.path == "/api/states/sensor.horloge":
             if mode == "404":
                 return self.answer(404, {"message": "Entity not found."})
-            time.sleep(0.8)
+            time.sleep(float(open("/tmp/traagkijk").read() or 0.8) if os.path.exists("/tmp/traagkijk") else 0.8)
             return self.answer(200, entity("sensor.horloge", "|".join(STATE), friendly_name="Horloge", icon="mdi:watch"))
         if self.command == "POST" and self.path == "/api/services/script/horloge" and mode != "400":
             data = json.loads(body)

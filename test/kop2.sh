@@ -29,10 +29,7 @@ build() { # naam, adres, token
 echo "== bouwen"
 build home "ha.test" "TEST.token_1"
 build druk "ha.test" "TEST.token_1"
-build kort "ha.test" "TEST.token_1"
-build leeg "" ""
-build echt "ha.test" "TEST.token_1" tegel
-monkeyc -f monkey.jungle -d fr265 -o /tmp/face.prg -y /tmp/key.der -w || exit 1
+
 
 mkdir -p /root/.Garmin/ConnectIQ; echo 'TimeSetting=1' >> /root/.Garmin/ConnectIQ/simulator.ini
 export DISPLAY=:1 DONT_FAKE_MONOTONIC=1 FAKETIME_DONT_FAKE_MONOTONIC=1

@@ -89,12 +89,13 @@ class HomeLink {
 
     // Laat een ingedrukte toets los. Was het indrukken nog niet verstuurd, dan wordt het een rij klikken
     function release(key, clicks) {
-        var last = _keys.size() == 0 ? null : _keys[_keys.size() - 1];
-        if (last != null && last[0].equals(key + "+")) {
-            _keys[_keys.size() - 1] = [key, clicks];
-        } else {
-            type(key + "-");
+        for (var i = _keys.size() - 1; i >= 0; i--) {
+            if (_keys[i][0].equals(key + "+")) {
+                _keys[i] = [key, clicks];
+                return;
+            }
         }
+        type(key + "-");
     }
 
     function isTyping() {

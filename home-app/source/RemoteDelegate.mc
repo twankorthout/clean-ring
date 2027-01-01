@@ -63,10 +63,7 @@ class RemoteDelegate extends WatchUi.BehaviorDelegate {
     // maar die is hier voor de tv
     function onBack() {
         var key = _backKey != null && System.getTimer() - _backKey < 3000;
-        if (!key && _view.wasDragged()) {
-            return true;
-        }
-        if (!key && _keysWork) {
+        if (!key && (_keysWork || _view.wasDragged())) {
             _view.swipe(WatchUi.SWIPE_RIGHT);
             return true;
         }

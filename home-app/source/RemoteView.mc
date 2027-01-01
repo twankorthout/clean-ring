@@ -57,7 +57,10 @@ class RemoteView extends Page {
     private var _from = null;
     private var _down = null;
     private var _heldSince = null;
+
+    // Wanneer er voor het laatst gesleept is, en of daar een richting uit kwam
     private var _dragged = null;
+    private var _counted = false;
 
     // Wat er oplicht: een richting of een knop
     private var _way = null;
@@ -98,12 +101,14 @@ class RemoteView extends Page {
         if (kind == WatchUi.DRAG_TYPE_START) {
             letGo();
             _from = [x, y];
+            _counted = false;
         } else if (_from != null) {
             var right = x - _from[0];
             var down = y - _from[1];
             // Onderweg pas als de richting duidelijk is; losgelaten telt ook een heel kort veegje
-            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 10 : 28)) {
+            if (!near(x, y, _from[0], _from[1], kind == WatchUi.DRAG_TYPE_STOP ? 12 : 28)) {
                 _from = null;
+                _counted = true;
                 hold(right.abs() > down.abs() ? (right > 0 ? 1 : 3) : (down > 0 ? 2 : 0));
             }
         }
@@ -117,9 +122,10 @@ class RemoteView extends Page {
         return _dragged != null && System.getTimer() - _dragged < 1000;
     }
 
-    // Het horloge meldt na het slepen ook nog een swipe. Die telt alleen als het geen slepen doorgeeft
+    // Het horloge meldt na het slepen ook nog een swipe. Die telt alleen als het slepen zelf geen
+    // richting gaf, bijvoorbeeld bij een heel snelle veeg
     function swipe(way) {
-        if (!wasDragged()) {
+        if (!_counted || !wasDragged()) {
             hold(way);
             letGo();
         }
