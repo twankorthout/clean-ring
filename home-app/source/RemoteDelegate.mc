@@ -8,11 +8,13 @@ class RemoteDelegate extends WatchUi.BehaviorDelegate {
 
     private var _view;
 
-    // Heeft dit horloge ooit gemeld dat de knop BACK werd ingedrukt? En wanneer was dat voor het laatst,
-    // en wanneer kwam er een "terug" waar geen knop bij hoorde?
+    // Heeft dit horloge ooit gemeld dat de knop BACK werd ingedrukt, en wanneer was dat voor het laatst?
     private var _tellsBack = Application.Storage.getValue("back") == true;
     private var _backKey = null;
-    private var _backSwipe = null;
+
+    // Hoe vaak achter elkaar kwam er een "terug" waar geen knop en geen slepen bij hoorde?
+    private var _strays = 0;
+    private var _strayAt = null;
 
     function initialize(view) {
         BehaviorDelegate.initialize();
@@ -68,18 +70,26 @@ class RemoteDelegate extends WatchUi.BehaviorDelegate {
     }
 
     // BACK sluit de afstandsbediening. Een swipe naar rechts geldt op Garmin ook als "terug", maar die is
-    // hier voor de tv. Alleen bij de knop meldt het horloge eerst dat hij is ingedrukt. Heeft het dat nog
-    // nooit gedaan, dan sluit twee keer terug kort na elkaar ook: je moet er altijd uit kunnen
+    // hier voor de tv. Het verschil: alleen bij de knop meldt het horloge eerst dat hij is ingedrukt
     function onBack() {
         var now = System.getTimer();
-        var key = _backKey != null && now - _backKey < 3000;
-        var twice = !_tellsBack && _backSwipe != null && now - _backSwipe < 2000;
-        if (key || (twice && !_view.wasDragged())) {
+        if ((_backKey != null && now - _backKey < 3000) || isStuck(now)) {
             _view.close();
         } else {
-            _backSwipe = now;
             _view.swipe(WatchUi.SWIPE_RIGHT);
         }
         return true;
+    }
+
+    // Je moet er altijd uit kunnen. Op een horloge dat het indrukken van BACK nog nooit heeft gemeld,
+    // sluit daarom ook vier keer terug vlak na elkaar
+    private function isStuck(now) {
+        if (_tellsBack || _view.wasDragged()) {
+            _strays = 0;
+            return false;
+        }
+        _strays = _strayAt != null && now - _strayAt < 1000 ? _strays + 1 : 1;
+        _strayAt = now;
+        return _strays > 3;
     }
 }
