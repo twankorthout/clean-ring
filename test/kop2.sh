@@ -29,6 +29,8 @@ build() { # naam, adres, token
 echo "== bouwen"
 build home "ha.test" "TEST.token_1"
 build druk "ha.test" "TEST.token_1"
+build terug "ha.test" "TEST.token_1"
+build doof "ha.test" "TEST.token_1"
 
 
 mkdir -p /root/.Garmin/ConnectIQ; echo 'TimeSetting=1' >> /root/.Garmin/ConnectIQ/simulator.ini
@@ -66,3 +68,7 @@ veeg() { naar "$@"; xdotool mouseup 1; }
 houd() { naar "$1" "$2" "$3" "$4"; sleep "$5"; [ -n "$6" ] && shot "$6"; xdotool mouseup 1; sleep .6; }
 merk() { echo "## $1" | tee -a /tmp/ha.log >> /tmp/app.log; }
 ble() { xdotool mousemove 73 12 click 1; sleep 1.2; xdotool mousemove 121 108; sleep 1; xdotool mousemove 330 108; sleep .5; xdotool mousemove 400 108; sleep 1; xdotool mousemove 640 108; sleep .5; xdotool mousemove 690 "$1" click 1; sleep 2; }
+tv() { echo "$1" > /tmp/tv; }
+# Start de app en opent de afstandsbediening; de eerste 0,6 seconde telt een tik nog niet
+open() { app "$1" "${2:-1.7}"; tap 208 70; sleep "${3:-1}"; }
+flits() { xdotool mousemove $(at "$1" "$2") mousedown 1; sleep .02; xdotool mousemove $(at "$3" "$4"); sleep .02; xdotool mouseup 1; }

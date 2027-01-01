@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
@@ -6,8 +7,12 @@ import Toybox.WatchUi;
 class RemoteDelegate extends WatchUi.BehaviorDelegate {
 
     private var _view;
-    private var _keysWork = false;
+
+    // Heeft dit horloge ooit gemeld dat de knop BACK werd ingedrukt? En wanneer was dat voor het laatst,
+    // en wanneer kwam er een "terug" waar geen knop bij hoorde?
+    private var _tellsBack = Application.Storage.getValue("back") == true;
     private var _backKey = null;
+    private var _backSwipe = null;
 
     function initialize(view) {
         BehaviorDelegate.initialize();
@@ -52,23 +57,29 @@ class RemoteDelegate extends WatchUi.BehaviorDelegate {
 
     // Alleen onthouden: hieraan is de knop BACK te herkennen
     function onKeyPressed(event) {
-        _keysWork = true;
         if (event.getKey() == WatchUi.KEY_ESC) {
             _backKey = System.getTimer();
+            if (!_tellsBack) {
+                _tellsBack = true;
+                Application.Storage.setValue("back", true);
+            }
         }
         return false;
     }
 
-    // BACK sluit de afstandsbediening. Een swipe naar rechts geldt op Garmin ook als "terug",
-    // maar die is hier voor de tv
+    // BACK sluit de afstandsbediening. Een swipe naar rechts geldt op Garmin ook als "terug", maar die is
+    // hier voor de tv. Alleen bij de knop meldt het horloge eerst dat hij is ingedrukt. Heeft het dat nog
+    // nooit gedaan, dan sluit twee keer terug kort na elkaar ook: je moet er altijd uit kunnen
     function onBack() {
-        var key = _backKey != null && System.getTimer() - _backKey < 3000;
-        if (!key && (_keysWork || _view.wasDragged())) {
+        var now = System.getTimer();
+        var key = _backKey != null && now - _backKey < 3000;
+        var twice = !_tellsBack && _backSwipe != null && now - _backSwipe < 2000;
+        if (key || (twice && !_view.wasDragged())) {
+            _view.close();
+        } else {
+            _backSwipe = now;
             _view.swipe(WatchUi.SWIPE_RIGHT);
-            return true;
         }
-        _backKey = null;
-        _view.close();
         return true;
     }
 }

@@ -126,6 +126,8 @@ class RemoteView extends Page {
     // richting gaf, bijvoorbeeld bij een heel snelle veeg
     function swipe(way) {
         if (!_counted || !wasDragged()) {
+            _from = null;
+            _counted = true;
             hold(way);
             letGo();
         }

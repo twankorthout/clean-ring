@@ -13,7 +13,14 @@ s = s.replace('    function onBack() {\n', '    function onBack() {\n        Sys
 if name == 'terug':
     # Alsof het horloge zich niets aantrekt van "zelf afgehandeld"
     s = s.replace('        _view.swipe(event.getDirection());\n        return true;', '        _view.swipe(event.getDirection());\n        return false;')
-    s = s.replace('_view.wasDragged()) {\n            return true;', '_view.wasDragged()) {\n            return false;')
+    b = '            _view.swipe(WatchUi.SWIPE_RIGHT);\n        }\n        return true;'
+    assert s.count(b) == 1
+    s = s.replace(b, '            _view.swipe(WatchUi.SWIPE_RIGHT);\n            return false;\n        }\n        return true;')
+if name == 'doof':
+    # Alsof het horloge nooit meldt dat een knop is ingedrukt
+    b = '    function onKeyPressed(event) {\n'
+    assert s.count(b) == 1 and s.count('Storage.getValue("back")') == 1
+    s = s.replace(b, '    function onKeyPressed(event) {\n        if (event != null) { return false; }\n').replace('Storage.getValue("back")', 'Storage.getValue("doof")')
 p.write_text(s, encoding='utf8')
 if name == 'plaatje':
     import subprocess
